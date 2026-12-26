@@ -1,0 +1,17 @@
+{
+  "name": "charming-makeover",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Charming Makeover: makeup artist website (React + Express)",
+  "scripts": {
+    "install:all": "npm install && npm install --prefix server && npm install --prefix client",
+    "dev": "concurrently -k -n api,web -c yellow,cyan \"npm run dev --prefix server\" \"npm run dev --prefix client\"",
+    "build": "npm run build --prefix client",
+    "start": "npm start --prefix server",
+    "photos": "node scripts/import-photos.mjs"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0",
+    "sharp": "^0.35.6"
+  }
+}
