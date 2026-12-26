@@ -5,11 +5,12 @@ import { Icon, ServiceIcon } from "../components/Icons.jsx";
 import { CtaBand, ErrorState, Loading, Media, PageHero } from "../components/ui.jsx";
 import { useApi } from "../hooks/useApi.js";
 import { usePageMeta } from "../hooks/usePageMeta.js";
+import { scrollToTarget } from "../lib/smoothScroll.js";
 
 export default function Services() {
   usePageMeta(
     "Services",
-    "Bridal makeup, engagement and reception looks, party glam, HD and airbrush makeup, hairstyling and saree draping in Ahmedabad and Himmatnagar."
+    "Bridal makeup, engagement and reception looks, party glam, HD and airbrush makeup and hairstyling in Ahmedabad and Himmatnagar."
   );
   const { data, loading, error, reload } = useApi("/services");
   const { hash } = useLocation();
@@ -18,7 +19,7 @@ export default function Services() {
   useEffect(() => {
     if (!data || !hash) return;
     const el = document.getElementById(hash.slice(1));
-    if (el) requestAnimationFrame(() => el.scrollIntoView({ behavior: "smooth", block: "start" }));
+    if (el) requestAnimationFrame(() => scrollToTarget(el, { offset: -90 }));
   }, [data, hash]);
 
   return (
@@ -52,7 +53,7 @@ export default function Services() {
           {data?.map((s, i) => (
             <article className={`service-row ${i % 2 ? "reverse" : ""}`} id={s.id} key={s.id}>
               <Reveal className="service-row-media">
-                <Media className="arch-soft" src={`/images/services/${s.id}.jpg`} alt={s.title} />
+                <Media className="arch-soft" src={`/images/services/${s.id}.jpg?v=2`} alt={s.title} />
                 <span className="service-row-num">{String(i + 1).padStart(2, "0")}</span>
               </Reveal>
               <Reveal className="service-row-copy" delay={0.1}>

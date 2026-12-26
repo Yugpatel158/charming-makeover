@@ -4,17 +4,16 @@ import {
   services,
   bridalPackages,
   addOns,
-  portfolio,
-  portfolioCategories,
+  gallery,
   faqs,
   instagramPosts,
 } from "../data/content.js";
 
 const router = Router();
 
-// Content changes rarely: let browsers cache it briefly.
+// Always revalidate (cheap 304 via ETag) so edits to content.js show on the next visit.
 router.use((req, res, next) => {
-  res.set("Cache-Control", "public, max-age=300");
+  res.set("Cache-Control", "no-cache");
   next();
 });
 
@@ -33,13 +32,9 @@ router.get("/services/:id", (req, res) => {
 
 router.get("/packages", (req, res) => res.json({ packages: bridalPackages, addOns }));
 
-router.get("/portfolio", (req, res) => {
-  const { category, limit } = req.query;
-  let items = portfolio;
-  if (category && category !== "all") items = items.filter((p) => p.category === category);
-  const n = Number(limit);
-  if (Number.isInteger(n) && n > 0) items = items.slice(0, n);
-  res.json({ categories: portfolioCategories, items });
+router.get("/gallery", (req, res) => {
+  const n = Number(req.query.limit);
+  res.json({ items: Number.isInteger(n) && n > 0 ? gallery.slice(0, n) : gallery });
 });
 
 router.get("/faqs", (req, res) => res.json(faqs));

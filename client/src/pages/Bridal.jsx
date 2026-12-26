@@ -25,7 +25,7 @@ const TIPS = [
 export default function Bridal() {
   usePageMeta(
     "Bridal Makeup",
-    "Bridal makeup packages in Ahmedabad and Himmatnagar: Classic, HD and Airbrush bridal looks with hairstyling and draping."
+    "Bridal makeup packages in Ahmedabad and Himmatnagar: Classic, HD and Airbrush bridal looks with hairstyling."
   );
   const { data, loading, error, reload } = useApi("/packages");
 

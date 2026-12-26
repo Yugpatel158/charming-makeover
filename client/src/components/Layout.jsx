@@ -1,15 +1,15 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { site } from "@content";
 import { LogoMark, Icon } from "./Icons.jsx";
+import { lockScroll, scrollToTarget, startSmoothScroll, stopSmoothScroll } from "../lib/smoothScroll.js";
 
 export const NAV = [
   { to: "/", label: "Home", end: true },
   { to: "/about", label: "About" },
   { to: "/services", label: "Services" },
   { to: "/bridal", label: "Bridal" },
-  { to: "/portfolio", label: "Portfolio" },
-  { to: "/reviews", label: "Reviews" },
+  { to: "/gallery", label: "Gallery" },
   { to: "/contact", label: "Contact" },
 ];
 
@@ -27,18 +27,72 @@ export function Brand({ large = false, light = false }) {
 
 function ScrollManager() {
   const { pathname, hash } = useLocation();
+  // smooth scrolling for the whole site
+  useEffect(() => {
+    startSmoothScroll();
+    return stopSmoothScroll;
+  }, []);
+  // Clicking a link to the page you are already on glides back to the top
+  // (a link to a new page starts at the top via the effect below).
+  useEffect(() => {
+    const onClick = (e) => {
+      // (React Router marks link clicks as handled, so defaultPrevented is not checked)
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = e.target.closest?.("a[href]");
+      if (!a || (a.target && a.target !== "_self")) return;
+      const url = new URL(a.href, window.location.href);
+      if (url.origin === window.location.origin && url.pathname === window.location.pathname && !url.hash) {
+        scrollToTarget(0);
+      }
+    };
+    document.addEventListener("click", onClick);
+    return () => document.removeEventListener("click", onClick);
+  }, []);
   useEffect(() => {
     if (hash) {
       const el = document.getElementById(hash.slice(1));
       if (el) {
         // wait a frame so the page has rendered
-        requestAnimationFrame(() => el.scrollIntoView({ behavior: "smooth", block: "start" }));
+        requestAnimationFrame(() => scrollToTarget(el, { offset: -90 }));
         return;
       }
     }
-    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    scrollToTarget(0, { immediate: true });
   }, [pathname, hash]);
   return null;
+}
+
+/** Thin gold bar on top of the navbar showing how far the page is scrolled. */
+function ScrollProgress() {
+  const bar = useRef(null);
+  useEffect(() => {
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      const p = max > 0 ? Math.min(1, window.scrollY / max) : 0;
+      if (bar.current) bar.current.style.transform = `scaleX(${p})`;
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    const ro = new ResizeObserver(onScroll);
+    ro.observe(document.body);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      ro.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, []);
+  return (
+    <div className="scroll-progress" aria-hidden="true">
+      <span ref={bar} />
+    </div>
+  );
 }
 
 function Header() {
@@ -57,6 +111,7 @@ function Header() {
 
   useEffect(() => {
     document.body.classList.toggle("nav-open", open);
+    lockScroll(open);
     const onKey = (e) => e.key === "Escape" && setOpen(false);
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -67,38 +122,45 @@ function Header() {
   const onDark = !LIGHT_TOP.includes(pathname) && !scrolled;
 
   return (
-    <header className={`site-header ${scrolled ? "is-scrolled" : ""} ${onDark ? "on-dark" : ""}`}>
-      <div className="container header-inner">
-        <Brand light={onDark || open} />
+    <>
+    <ScrollProgress />
+    {open && <div className="nav-scrim" onClick={() => setOpen(false)} aria-hidden="true" />}
+    <header className={`site-header ${scrolled ? "is-scrolled" : ""} ${onDark ? "on-dark" : ""} ${open ? "menu-open" : ""}`}>
+      <div className="header-inner">
+        <Brand light={onDark} />
+
         <nav className={`nav ${open ? "is-open" : ""}`} id="main-nav" aria-label="Main">
           {NAV.map((item) => (
-            <NavLink key={item.to} to={item.to} end={item.end} className={({ isActive }) => (isActive ? "is-active" : "")}>
+            <NavLink key={item.to} to={item.to} end={item.end} className={({ isActive }) => `nav-link ${isActive ? "is-active" : ""}`}>
               {item.label}
             </NavLink>
           ))}
-          <Link to="/book" className="btn btn-gold btn-sm nav-cta">
-            Book Appointment
-          </Link>
-          <div className="nav-mobile-contact">
-            {site.phones.map((p) => (
-              <a key={p.tel} href={`tel:${p.tel}`}>
-                {p.display}
-              </a>
-            ))}
+          {/* shown inside the mobile menu only */}
+          <div className="nav-mobile-extra">
+            <Link to="/book" className="btn btn-gold btn-block">
+              Book Appointment
+            </Link>
           </div>
         </nav>
-        <button
-          className={`nav-toggle ${open ? "is-open" : ""}`}
-          aria-label={open ? "Close menu" : "Open menu"}
-          aria-expanded={open}
-          aria-controls="main-nav"
-          onClick={() => setOpen((o) => !o)}
-        >
-          <span />
-          <span />
-        </button>
+
+        <div className="header-actions">
+          <Link to="/book" className="btn btn-gold btn-sm header-cta">
+            Book Appointment
+          </Link>
+          <button
+            className={`nav-toggle ${open ? "is-open" : ""}`}
+            aria-label={open ? "Close menu" : "Open menu"}
+            aria-expanded={open}
+            aria-controls="main-nav"
+            onClick={() => setOpen((o) => !o)}
+          >
+            <span />
+            <span />
+          </button>
+        </div>
       </div>
     </header>
+    </>
   );
 }
 
@@ -127,7 +189,7 @@ function Footer() {
             <li><Link to="/about">About</Link></li>
             <li><Link to="/services">Services</Link></li>
             <li><Link to="/bridal">Bridal Packages</Link></li>
-            <li><Link to="/portfolio">Portfolio</Link></li>
+            <li><Link to="/gallery">Gallery</Link></li>
             <li><Link to="/reviews">Reviews</Link></li>
           </ul>
         </div>

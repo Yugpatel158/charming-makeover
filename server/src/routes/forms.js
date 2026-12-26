@@ -1,7 +1,8 @@
 import { Router } from "express";
 import crypto from "node:crypto";
 import { rules, validate } from "../lib/validate.js";
-import { bookings, messages, reviews } from "../lib/store.js";
+import { bookings, messages, reviews, storage } from "../lib/store.js";
+import { buildBookingEmail, buildContactEmail, notify } from "../lib/mailer.js";
 import { services, site } from "../data/content.js";
 import { honeypot } from "../middleware/errors.js";
 import { config } from "../config.js";
@@ -16,6 +17,30 @@ function formatDate(iso) {
   const [y, m, d] = iso.split("-").map(Number);
   return new Date(y, m - 1, d).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
 }
+
+/**
+ * Saves the record and emails the studio at the same time (awaited, so it also
+ * works on serverless hosts). The visitor gets a success message when the
+ * enquiry reached the inbox or durable storage; otherwise they are asked to
+ * call or WhatsApp, so no enquiry is silently lost.
+ */
+async function saveAndNotify(collection, record, email) {
+  const [saved, emailed] = await Promise.all([
+    collection.insert(record).then(
+      () => true,
+      (err) => {
+        console.error("[store] save failed:", err.message);
+        return false;
+      }
+    ),
+    notify(email),
+  ]);
+  return emailed || (saved && storage.durable);
+}
+
+const deliveryError = () => ({
+  error: `Sorry, we couldn't send this right now. Please call or WhatsApp us on ${site.phones[0].display}.`,
+});
 
 function makeReference() {
   return `CM-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
@@ -46,13 +71,16 @@ router.post("/bookings", honeypot, async (req, res) => {
   }
 
   const serviceTitle = services.find((s) => s.id === data.service).title;
-  const booking = await bookings.insert({
+  const booking = {
     ...data,
     people: data.people ?? 1,
     serviceTitle,
     reference: makeReference(),
     status: "new",
-  });
+  };
+  if (!(await saveAndNotify(bookings, booking, buildBookingEmail(booking)))) {
+    return res.status(502).json(deliveryError());
+  }
 
   const lines = [
     `Hello ${site.name}! ✨`,
@@ -76,24 +104,30 @@ router.post("/bookings", honeypot, async (req, res) => {
 
 /* ───────── Contact messages ───────── */
 
+// Subject dropdown: every service, plus a general option.
+export const CONTACT_SUBJECTS = [
+  ...services.map((s) => ({ id: s.id, title: s.title })),
+  { id: "general", title: "General enquiry" },
+];
+
 const contactSchema = {
-  name: rules.text({ required: true, min: 2, max: 80 }),
-  phone: rules.phone({ required: false }),
-  email: rules.email(),
-  subject: rules.text({ max: 120 }),
-  message: rules.longText({ required: true, max: 2000 }),
+  name: rules.personName(),
+  phone: rules.indianMobile(),
+  email: rules.email({ required: true }),
+  subject: rules.oneOf(CONTACT_SUBJECTS.map((s) => s.id)),
+  message: rules.longText({ max: 1000 }),
 };
+
+router.get("/contact/subjects", (req, res) => res.json(CONTACT_SUBJECTS));
 
 router.post("/contact", honeypot, async (req, res) => {
   const { data, errors } = validate(contactSchema, req.body);
   if (errors) return res.status(422).json({ error: "Please check the highlighted fields.", fields: errors });
-  if (!data.phone && !data.email) {
-    return res.status(422).json({
-      error: "Please share a phone number or email so we can reply.",
-      fields: { phone: "Phone or email is required", email: "Phone or email is required" },
-    });
+  const subjectTitle = CONTACT_SUBJECTS.find((s) => s.id === data.subject).title;
+  const message = { ...data, subjectTitle, read: false };
+  if (!(await saveAndNotify(messages, message, buildContactEmail(message)))) {
+    return res.status(502).json(deliveryError());
   }
-  await messages.insert({ ...data, read: false });
   res.status(201).json({ ok: true });
 });
 

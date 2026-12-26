@@ -6,3 +6,7 @@ server/storage/*.json
 .DS_Store
 instagram-photos/*
 !instagram-photos/README.txt
+.vercel
+.env
+.env.*
+!.env.example

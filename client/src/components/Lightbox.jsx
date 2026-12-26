@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { lockScroll } from "../lib/smoothScroll.js";
 import { Icon } from "./Icons.jsx";
 
 /** Full-screen image viewer with keyboard navigation. */
@@ -15,6 +16,7 @@ export default function Lightbox({ items, index, onClose, onChange }) {
   useEffect(() => {
     const prev = document.activeElement;
     document.body.style.overflow = "hidden";
+    lockScroll(true);
     closeRef.current?.focus();
     const onKey = (e) => {
       if (e.key === "Escape") handlers.current.onClose();
@@ -24,6 +26,7 @@ export default function Lightbox({ items, index, onClose, onChange }) {
     window.addEventListener("keydown", onKey);
     return () => {
       document.body.style.overflow = "";
+      lockScroll(false);
       window.removeEventListener("keydown", onKey);
       prev?.focus?.();
     };

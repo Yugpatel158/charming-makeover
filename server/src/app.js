@@ -9,6 +9,8 @@ import contentRoutes from "./routes/content.js";
 import formRoutes from "./routes/forms.js";
 import adminRoutes from "./routes/admin.js";
 import { errorHandler, notFound } from "./middleware/errors.js";
+import { storage } from "./lib/store.js";
+import { mailEnabled } from "./lib/mailer.js";
 
 export function createApp() {
   const app = express();
@@ -53,7 +55,10 @@ export function createApp() {
     message: { error: "Too many requests. Please wait a few minutes." },
   });
 
-  app.get("/api/health", (req, res) => res.json({ ok: true, time: new Date().toISOString() }));
+  // Health check. Also shows whether storage and email are set up (no secrets).
+  app.get("/api/health", (req, res) =>
+    res.json({ ok: true, time: new Date().toISOString(), storage: storage.kind, email: mailEnabled() })
+  );
   app.use("/api", contentRoutes);
   app.post(["/api/bookings", "/api/contact", "/api/reviews"], formLimiter);
   app.use("/api", formRoutes);

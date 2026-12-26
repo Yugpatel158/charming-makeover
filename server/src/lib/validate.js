@@ -32,10 +32,36 @@ export const rules = {
     return { value: v };
   },
 
+  // Letters (any script, e.g. Gujarati), spaces, dots, apostrophes and hyphens
+  personName: ({ required = true, min = 2, max = 60 } = {}) => (raw) => {
+    const v = clean(raw ?? "");
+    if (typeof v !== "string") return { error: "Must be text" };
+    if (!v) return required ? { error: "Please enter your name" } : { value: "" };
+    if (v.length < min) return { error: `Name must be at least ${min} characters` };
+    if (v.length > max) return { error: `Name must be at most ${max} characters` };
+    if (!/^[\p{L}\p{M}][\p{L}\p{M} .'-]*$/u.test(v)) return { error: "Name can only contain letters and spaces" };
+    return { value: v };
+  },
+
+  // Indian mobile: 10 digits starting with 6–9, optional +91 / 91 / 0 prefix.
+  // Stored as "+91 9876543210".
+  indianMobile: ({ required = true } = {}) => (raw) => {
+    const v = clean(raw ?? "");
+    if (!v) return required ? { error: "Please enter your mobile number" } : { value: "" };
+    if (!/^[+\d\s()-]+$/.test(v)) return { error: "Mobile number can only contain digits" };
+    let d = String(v).replace(/\D/g, "");
+    if (d.length === 12 && d.startsWith("91")) d = d.slice(2);
+    else if (d.length === 11 && d.startsWith("0")) d = d.slice(1);
+    if (!/^[6-9]\d{9}$/.test(d)) return { error: "Enter a valid 10-digit mobile number after +91" };
+    return { value: `+91 ${d}` };
+  },
+
   email: ({ required = false } = {}) => (raw) => {
     const v = clean(raw ?? "");
     if (!v) return required ? { error: "Email is required" } : { value: "" };
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) || v.length > 160) return { error: "Enter a valid email" };
+    if (v.length > 160 || !/^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/.test(v) || v.includes("..")) {
+      return { error: "Enter a valid email address" };
+    }
     return { value: v.toLowerCase() };
   },
 

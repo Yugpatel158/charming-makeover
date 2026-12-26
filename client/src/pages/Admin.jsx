@@ -112,11 +112,11 @@ function Messages({ items, onUpdate, onDelete }) {
           <header>
             <div>
               <h4>{m.name}</h4>
-              <span className="admin-meta">{fmtDateTime(m.createdAt)}{m.subject && ` · ${m.subject}`}</span>
+              <span className="admin-meta">{fmtDateTime(m.createdAt)}{(m.subjectTitle || m.subject) && ` · ${m.subjectTitle || m.subject}`}</span>
             </div>
             {!m.read && <span className="pill">New</span>}
           </header>
-          <p className="admin-msg">{m.message}</p>
+          {m.message && <p className="admin-msg">{m.message}</p>}
           <footer>
             {m.phone && <a href={`tel:${m.phone}`} className="btn btn-dark btn-sm"><Icon.Phone className="btn-icon" /> {m.phone}</a>}
             {m.email && <a href={`mailto:${m.email}`} className="btn btn-ghost btn-sm"><Icon.Mail className="btn-icon" /> {m.email}</a>}

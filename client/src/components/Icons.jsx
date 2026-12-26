@@ -127,13 +127,6 @@ const serviceIcons = {
       <circle cx="24" cy="8" r="2" />
     </g>
   ),
-  drape: (
-    <g>
-      <path d="M16 6c-2 10 2 16 8 20s8 10 6 16" />
-      <path d="M28 6c3 8 0 14-4 17" />
-      <path d="M12 42h24" />
-    </g>
-  ),
 };
 
 export function ServiceIcon({ name }) {

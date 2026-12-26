@@ -5,9 +5,10 @@
  *   npm run photos -- <folder>     # reads another folder
  *
  * Photos fill the site's image slots in this order:
- *   1. hero (home page)  2. about  3. portfolio 1–12  4. one per service
+ *   1. hero (home page)  2. about  3. one per service
+ *   4. gallery slots (only after everything else is filled)
  * To put a specific photo in a specific place, name the file:
- *   hero.jpg · about.jpg · portfolio-3.jpg · service-bridal.jpg  (any image extension)
+ *   gallery-1.jpg · hero.jpg · about.jpg · service-bridal.jpg  (any image extension)
  *
  * Each photo is rotated upright, smart-cropped (keeps faces in frame), resized
  * for its slot and saved as a compressed JPG in client/public/images/.
@@ -16,7 +17,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
-import { services, portfolio } from "../server/src/data/content.js";
+import { services, gallery } from "../server/src/data/content.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
@@ -26,7 +27,8 @@ const outDir = outArg ? path.resolve(outArg.slice(6)) : path.join(root, "client/
 
 const EXT = new Set([".jpg", ".jpeg", ".png", ".webp", ".avif", ".tif", ".tiff", ".gif"]);
 const SIZE = {
-  hero: [1000, 1200],
+  gallery: [900, 1125],
+  hero: [800, 1000],
   about: [900, 1125],
   service: [900, 990],
   normal: [900, 820],
@@ -36,27 +38,27 @@ const SIZE = {
 
 // Slots in priority order
 const slots = [
-  { key: "hero", file: "hero.jpg", size: SIZE.hero, label: "Home hero" },
+  { key: "hero", file: "hero-spotlight.jpg", size: SIZE.hero, label: "Home hero" },
   { key: "about", file: "about.jpg", size: SIZE.about, label: "About photo" },
-  ...portfolio.map((p) => ({
-    key: `portfolio-${p.id}`,
-    file: `portfolio/${p.id}.jpg`,
-    size: SIZE[p.size] || SIZE.normal,
-    label: `Portfolio ${p.id}: ${p.title}`,
-  })),
   ...services.map((s) => ({
     key: `service-${s.id}`,
     file: `services/${s.id}.jpg`,
     size: SIZE.service,
     label: `Service: ${s.title}`,
   })),
+  ...gallery.map((g) => ({
+    key: `gallery-${g.id}`,
+    file: `gallery/${g.id}.jpg`,
+    size: SIZE.gallery,
+    label: `Gallery ${g.id}`,
+  })),
 ];
 
 function slotKeyFromName(name) {
   const base = path.parse(name).name.toLowerCase().trim();
   if (base === "hero" || base === "about") return base;
-  let m = base.match(/^portfolio[-_ ]?(\d+)$/);
-  if (m) return `portfolio-${Number(m[1])}`;
+  let m = base.match(/^gallery[-_ ]?(\d+)$/);
+  if (m) return `gallery-${Number(m[1])}`;
   m = base.match(/^services?[-_ ](.+)$/);
   if (m) return `service-${m[1]}`;
   return null;
@@ -96,7 +98,7 @@ async function main() {
     if (!assignment.has(slot.key) && free.length) assignment.set(slot.key, free.shift());
   }
 
-  await fs.mkdir(path.join(outDir, "portfolio"), { recursive: true });
+  await fs.mkdir(path.join(outDir, "gallery"), { recursive: true });
   await fs.mkdir(path.join(outDir, "services"), { recursive: true });
 
   console.log(`\nImporting from ${path.relative(root, srcDir) || srcDir}\n`);

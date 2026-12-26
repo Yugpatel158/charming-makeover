@@ -104,7 +104,7 @@ export default function About() {
             </Reveal>
             <Reveal className="hero-actions">
               <Link to="/services" className="btn btn-gold">Explore Services</Link>
-              <Link to="/portfolio" className="btn btn-outline-light">See Our Work</Link>
+              <Link to="/gallery" className="btn btn-outline-light">See Our Work</Link>
             </Reveal>
           </div>
           <ul className="expect-list">

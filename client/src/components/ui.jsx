@@ -137,12 +137,12 @@ export function Stars({ value = 5, size = 16 }) {
 }
 
 /* Form field with floating label + error message */
-export function Field({ label, name, error, as = "input", children, floating = true, className = "", ...props }) {
+export function Field({ label, name, error, hint, valid = false, prefix, as = "input", children, floating = true, className = "", ...props }) {
   const id = `f-${name}`;
   const Tag = as;
   const control =
     as === "select" ? (
-      <select id={id} name={name} aria-invalid={!!error} aria-describedby={error ? `${id}-err` : undefined} {...props}>
+      <select id={id} name={name} aria-invalid={!!error} aria-describedby={error ? `${id}-err` : hint ? `${id}-hint` : undefined} {...props}>
         {children}
       </select>
     ) : (
@@ -151,20 +151,31 @@ export function Field({ label, name, error, as = "input", children, floating = t
         name={name}
         placeholder=" "
         aria-invalid={!!error}
-        aria-describedby={error ? `${id}-err` : undefined}
+        aria-describedby={error ? `${id}-err` : hint ? `${id}-hint` : undefined}
         {...props}
       />
     );
   return (
-    <div className={`field ${error ? "has-error" : ""} ${className}`}>
+    <div className={`field ${error ? "has-error" : valid ? "is-valid" : ""} ${prefix ? "has-prefix" : ""} ${className}`}>
       {control}
-      <label htmlFor={id} className={!floating || as === "select" || props.type === "date" ? "is-up" : ""}>
+      <label htmlFor={id} className={!floating || prefix || as === "select" || props.type === "date" ? "is-up" : ""}>
         {label}
       </label>
-      {error && (
-        <span className="field-error" id={`${id}-err`}>
+      {prefix && (
+        <span className="field-prefix" aria-hidden="true">
+          {prefix}
+        </span>
+      )}
+      {error ? (
+        <span className="field-error" id={`${id}-err`} role="alert">
           {error}
         </span>
+      ) : (
+        hint && (
+          <span className="field-hint" id={`${id}-hint`}>
+            {hint}
+          </span>
+        )
       )}
     </div>
   );

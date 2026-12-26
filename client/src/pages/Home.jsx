@@ -5,6 +5,7 @@ import { Icon, LogoMark, ServiceIcon } from "../components/Icons.jsx";
 import { CtaBand, ErrorState, Loading, Media, SectionHead, Ornament } from "../components/ui.jsx";
 import { useApi } from "../hooks/useApi.js";
 import InstagramFeed from "../components/InstagramFeed.jsx";
+import HeroArt from "../components/HeroArt.jsx";
 import { usePageMeta } from "../hooks/usePageMeta.js";
 
 export default function Home() {
@@ -13,52 +14,48 @@ export default function Home() {
     "Charming Makeover: premium bridal, engagement, reception and party makeup artist serving Ahmedabad, Himmatnagar and all of Gujarat."
   );
   const services = useApi("/services?featured=true");
-  const portfolio = useApi("/portfolio?limit=5");
+  const gallery = useApi("/gallery?limit=3");
 
   return (
     <>
       {/* ───── HERO ───── */}
       <section className="hero">
+        <div className="hero-glow" aria-hidden="true" />
+        <LogoMark className="hero-watermark" aria-hidden="true" />
         <div className="container hero-grid">
           <div className="hero-copy">
             <Reveal as="p" className="eyebrow">
               Makeup Artist · Ahmedabad · Himmatnagar
             </Reveal>
             <Reveal as="h1" className="hero-title" delay={0.08}>
-              Timeless beauty, <em className="gold-text">artfully</em> crafted.
+              Timeless beauty, <em className="gold-text shimmer">artfully</em> crafted.
             </Reveal>
-            <Reveal as="p" className="hero-lead" delay={0.16}>
-              Bridal, engagement and occasion makeup designed around you, so you look like yourself on your
-              most memorable days, only more radiant.
+            <Reveal className="hero-ornament" delay={0.16}>
+              <Ornament />
             </Reveal>
             <Reveal className="hero-actions" delay={0.24}>
               <Link to="/book" className="btn btn-gold">
                 Book Your Appointment
               </Link>
-              <Link to="/portfolio" className="btn btn-ghost">
-                View Portfolio
+              <Link to="/gallery" className="btn btn-ghost">
+                View Gallery
               </Link>
-            </Reveal>
-            <Reveal className="hero-contacts" delay={0.32}>
-              {site.phones.map((p) => (
-                <a key={p.tel} href={`tel:${p.tel}`}>
-                  <Icon.Phone />
-                  {p.display}
-                </a>
-              ))}
             </Reveal>
           </div>
 
           <Reveal className="hero-visual" delay={0.2}>
-            <div className="blob blob-back" aria-hidden="true" />
-            <Media className="blob blob-front" src="/images/hero.jpg" alt="Bridal makeup by Charming Makeover" loading="eager" />
-            <svg className="hero-goldline" viewBox="0 0 500 600" preserveAspectRatio="none" aria-hidden="true">
-              <path d="M120 -10 C 60 120, 170 210, 250 250 C 360 305, 300 420, 380 480 C 430 520, 470 560, 520 600" />
+            <span className="orbit orbit-a" aria-hidden="true" />
+            <span className="orbit orbit-b" aria-hidden="true" />
+            <Media className="hero-oval" src="/images/hero-spotlight.jpg" alt="Bridal makeup by Charming Makeover" loading="eager">
+              <HeroArt />
+            </Media>
+            <Media className="hero-accent" src="/images/hero-accent.jpg" alt="Gold glitter eye makeup detail" loading="eager" />
+            <svg className="hero-spark hs-1" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 0C12.6 7.2 16.8 11.4 24 12 16.8 12.6 12.6 16.8 12 24 11.4 16.8 7.2 12.6 0 12 7.2 11.4 11.4 7.2 12 0Z" />
             </svg>
-            <div className="hero-badge">
-              <span className="badge-top">Serving</span>
-              <span className="badge-main">All Gujarat</span>
-            </div>
+            <svg className="hero-spark hs-2" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 0C12.6 7.2 16.8 11.4 24 12 16.8 12.6 12.6 16.8 12 24 11.4 16.8 7.2 12.6 0 12 7.2 11.4 11.4 7.2 12 0Z" />
+            </svg>
           </Reveal>
         </div>
 
@@ -74,7 +71,7 @@ export default function Home() {
       <section className="section about">
         <div className="container about-grid">
           <Reveal className="about-visual">
-            <Media className="arch" src="/images/about.jpg" alt="The artist at work" />
+            <Media className="arch" src="/images/home-about.jpg" alt="Couple portrait with makeup by Charming Makeover" />
             <div className="about-frame" aria-hidden="true" />
             <div className="about-sign">
               <span className="sign-c">Charming</span>
@@ -193,29 +190,29 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ───── PORTFOLIO PREVIEW ───── */}
+      {/* ───── GALLERY PREVIEW ───── */}
       <section className="section portfolio">
         <div className="container">
           <div className="section-head split">
             <div>
-              <Reveal as="p" className="eyebrow">Portfolio</Reveal>
+              <Reveal as="p" className="eyebrow">Gallery</Reveal>
               <Reveal as="h2" className="section-title" delay={0.08}>
                 A glimpse of our <em>work</em>
               </Reveal>
             </div>
             <Reveal delay={0.12}>
-              <Link to="/portfolio" className="btn btn-ghost">
-                View Full Portfolio
+              <Link to="/gallery" className="btn btn-ghost">
+                View Full Gallery
               </Link>
             </Reveal>
           </div>
-          {portfolio.loading && <Loading />}
-          {portfolio.error && <ErrorState error={portfolio.error} onRetry={portfolio.reload} />}
-          {portfolio.data && (
+          {gallery.loading && <Loading />}
+          {gallery.error && <ErrorState error={gallery.error} onRetry={gallery.reload} />}
+          {gallery.data && (
             <div className="home-gallery">
-              {portfolio.data.items.map((p, i) => (
+              {gallery.data.items.map((p, i) => (
                 <Reveal key={p.id} delay={(i % 3) * 0.08} className="home-gallery-item">
-                  <Link to="/portfolio" aria-label={`${p.title}: view portfolio`}>
+                  <Link to="/gallery" aria-label={`${p.title}: view gallery`}>
                     <Media className="g-item" src={p.src} alt={p.title}>
                       <figcaption>{p.title}</figcaption>
                     </Media>

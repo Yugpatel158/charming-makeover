@@ -1,7 +1,7 @@
 /**
  * ────────────────────────────────────────────────────────────────
  *  SITE CONTENT: edit this file to update the website.
- *  Services, packages, portfolio and FAQs are served by the API
+ *  Services, packages, gallery and FAQs are served by the API
  *  and shown on the React pages automatically.
  *
  *  NOTE: Services, package contents and FAQ answers are a starting
@@ -38,7 +38,6 @@ export const services = [
       "Skin preparation for a smooth, long-wear base",
       "Eye makeup with lashes",
       "Bridal hairstyling and accessory setting",
-      "Dupatta or saree setting",
       "Look consultation before the day",
     ],
     featured: true,
@@ -88,16 +87,6 @@ export const services = [
     includes: ["Buns and updos", "Braids and floral styling", "Curls and waves", "Accessory setting"],
     featured: false,
   },
-  {
-    id: "draping",
-    title: "Saree & Dupatta Draping",
-    icon: "drape",
-    short: "Neat, secure draping in traditional and contemporary styles, pinned to last all day.",
-    description:
-      "Gujarati, traditional and modern drapes, set neatly and pinned securely so you can move, dance and sit comfortably through every ritual.",
-    includes: ["Saree draping", "Lehenga dupatta setting", "Gujarati and contemporary styles"],
-    featured: false,
-  },
 ];
 
 export const bridalPackages = [
@@ -110,7 +99,6 @@ export const bridalPackages = [
       "Traditional bridal eye makeup",
       "Lashes",
       "Bridal hairstyle",
-      "Dupatta / saree setting",
     ],
   },
   {
@@ -135,7 +123,6 @@ export const bridalPackages = [
       "Airbrush base for a weightless finish",
       "Sweat and humidity resistant",
       "Look consultation before the day",
-      "Draping in the style of your choice",
     ],
   },
 ];
@@ -147,34 +134,54 @@ export const addOns = [
   { title: "Destination Travel", text: "We travel to your venue anywhere in Gujarat." },
 ];
 
-export const portfolioCategories = [
-  { id: "all", label: "All" },
-  { id: "bridal", label: "Bridal" },
-  { id: "engagement", label: "Engagement" },
-  { id: "reception", label: "Reception" },
-  { id: "party", label: "Party" },
-  { id: "hair", label: "Hairstyling" },
-];
-
-/* Put photos in client/public/images/portfolio/ with these file names.
-   size: "tall" = portrait (2 rows), "wide" = landscape (2 columns). */
-export const portfolio = [
-  { id: 1, src: "/images/portfolio/1.jpg", title: "Bridal Glow", category: "bridal", size: "tall" },
-  { id: 2, src: "/images/portfolio/2.jpg", title: "Reception Glam", category: "reception" },
-  { id: 3, src: "/images/portfolio/3.jpg", title: "Engagement Look", category: "engagement" },
-  { id: 4, src: "/images/portfolio/4.jpg", title: "Traditional Bride", category: "bridal", size: "tall" },
-  { id: 5, src: "/images/portfolio/5.jpg", title: "Party Glam", category: "party" },
-  { id: 6, src: "/images/portfolio/6.jpg", title: "Bridal Hairstyle", category: "hair" },
-  { id: 7, src: "/images/portfolio/7.jpg", title: "Sangeet Night", category: "party", size: "wide" },
-  { id: 8, src: "/images/portfolio/8.jpg", title: "Soft Glam", category: "engagement", size: "wide" },
-  { id: 9, src: "/images/portfolio/9.jpg", title: "Royal Bride", category: "bridal" },
-  { id: 10, src: "/images/portfolio/10.jpg", title: "Evening Elegance", category: "reception" },
-  { id: 11, src: "/images/portfolio/11.jpg", title: "Floral Braid", category: "hair" },
-  { id: 12, src: "/images/portfolio/12.jpg", title: "Haldi Glow", category: "party" },
+/*
+ * Gallery page: photos from the Charming Makeover Instagram, in
+ * client/public/images/gallery/. w and h are each photo's pixel size, so the
+ * masonry layout reserves the right space before the photo loads.
+ * To add one: save it as the next number (e.g. gallery/37.jpg) and add a line below.
+ */
+export const gallery = [
+  { id: 1, src: "/images/gallery/1.jpg", title: "Golden Glitter Glam", w: 584, h: 784 },
+  { id: 10, src: "/images/gallery/10.jpg", title: "Regal Lehenga Glam", w: 595, h: 1596 },
+  { id: 11, src: "/images/gallery/11.jpg", title: "Red Editorial Glam", w: 563, h: 1534 },
+  { id: 12, src: "/images/gallery/12.jpg", title: "Midnight Couple Glam", w: 595, h: 795 },
+  { id: 2, src: "/images/gallery/2.jpg", title: "Red Carpet Ready", w: 438, h: 788 },
+  { id: 13, src: "/images/gallery/13.jpg", title: "Pastel Lehenga Look", w: 589, h: 789 },
+  { id: 14, src: "/images/gallery/14.jpg", title: "Garden Glow", w: 596, h: 1596 },
+  { id: 15, src: "/images/gallery/15.jpg", title: "Couple Shoot Glam", w: 1196, h: 789 },
+  { id: 3, src: "/images/gallery/3.jpg", title: "Spotlight Glam", w: 886, h: 787 },
+  { id: 16, src: "/images/gallery/16.jpg", title: "Soft Focus Glam", w: 584, h: 784 },
+  { id: 17, src: "/images/gallery/17.jpg", title: "Embroidered Elegance", w: 595, h: 795 },
+  { id: 18, src: "/images/gallery/18.jpg", title: "Royal Evening Look", w: 595, h: 795 },
+  { id: 4, src: "/images/gallery/4.jpg", title: "Embellished Elegance", w: 584, h: 519 },
+  { id: 19, src: "/images/gallery/19.jpg", title: "Dewy Eye Makeup", w: 587, h: 392 },
+  { id: 20, src: "/images/gallery/20.jpg", title: "Statement Red", w: 563, h: 1534 },
+  { id: 21, src: "/images/gallery/21.jpg", title: "Fresh Floral Glam", w: 596, h: 796 },
+  { id: 5, src: "/images/gallery/5.jpg", title: "Live on Stage", w: 584, h: 784 },
+  { id: 22, src: "/images/gallery/22.jpg", title: "Glowing Smile", w: 584, h: 384 },
+  { id: 23, src: "/images/gallery/23.jpg", title: "Window Light Portrait", w: 1196, h: 795 },
+  { id: 24, src: "/images/gallery/24.jpg", title: "Wavy Curls & Crystals", w: 589, h: 392 },
+  { id: 6, src: "/images/gallery/6.jpg", title: "Concert Night", w: 438, h: 388 },
+  { id: 25, src: "/images/gallery/25.jpg", title: "Satin & Shadows", w: 595, h: 795 },
+  { id: 26, src: "/images/gallery/26.jpg", title: "Crystal Eye Accents", w: 581, h: 384 },
+  { id: 27, src: "/images/gallery/27.jpg", title: "Bridal Lehenga Glow", w: 595, h: 795 },
+  { id: 7, src: "/images/gallery/7.jpg", title: "Strike a Pose", w: 438, h: 389 },
+  { id: 28, src: "/images/gallery/28.jpg", title: "Braided Waves", w: 589, h: 789 },
+  { id: 29, src: "/images/gallery/29.jpg", title: "Pastel Twirl", w: 596, h: 796 },
+  { id: 30, src: "/images/gallery/30.jpg", title: "Hand in Hand", w: 595, h: 795 },
+  { id: 31, src: "/images/gallery/31.jpg", title: "Shimmer & Smiles", w: 582, h: 384 },
+  { id: 32, src: "/images/gallery/32.jpg", title: "Soft Pink Glam", w: 589, h: 392 },
+  { id: 33, src: "/images/gallery/33.jpg", title: "Romantic Glam", w: 595, h: 795 },
+  { id: 34, src: "/images/gallery/34.jpg", title: "Natural Glow", w: 584, h: 384 },
+  { id: 35, src: "/images/gallery/35.jpg", title: "Candid Glow", w: 588, h: 392 },
+  { id: 36, src: "/images/gallery/36.jpg", title: "Dreamy Profile", w: 584, h: 784 },
+  { id: 37, src: "/images/gallery/37.jpg", title: "Red Gown Portrait", w: 558, h: 789 },
+  { id: 38, src: "/images/gallery/38.jpg", title: "Sculpted Red Glam", w: 556, h: 789 },
+  { id: 39, src: "/images/gallery/39.jpg", title: "Evening Elegance", w: 595, h: 795 },
 ];
 
 /*
- * Instagram posts shown on the Home and Portfolio pages (official Instagram embeds).
+ * Instagram posts shown on the Home and Gallery pages (official Instagram embeds).
  * To add one: open the post on Instagram → tap ••• → "Copy link", then paste it below.
  * Posts and reels both work. The newest should go first.
  */

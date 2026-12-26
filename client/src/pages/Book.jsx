@@ -7,6 +7,7 @@ import { ErrorState, Field, Honeypot, Loading, PageHero } from "../components/ui
 import { useApi } from "../hooks/useApi.js";
 import { usePageMeta } from "../hooks/usePageMeta.js";
 import { api } from "../lib/api.js";
+import { scrollToTarget } from "../lib/smoothScroll.js";
 
 const LOCATIONS = ["Ahmedabad", "Himmatnagar", "Other city in Gujarat"];
 const TIMES = ["Early morning (before 8 AM)", "Morning (8 – 11 AM)", "Afternoon (11 AM – 3 PM)", "Evening (after 3 PM)", "Not sure yet"];
@@ -70,7 +71,7 @@ export default function Book() {
       const data = await api.post("/bookings", payload);
       setResult(data);
       setStatus({ state: "done", message: "" });
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      scrollToTarget(0);
     } catch (err) {
       setErrors(err.fields || {});
       setStatus({ state: "error", message: err.message });
