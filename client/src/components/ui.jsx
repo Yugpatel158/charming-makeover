@@ -190,3 +190,35 @@ export function Honeypot({ value, onChange }) {
     </div>
   );
 }
+
+/**
+ * Shown when the server couldn't deliver a form (email not configured or down).
+ * The enquiry is already written out, so the visitor sends it straight to the
+ * studio inbox from their own email app, or on WhatsApp, in one tap.
+ */
+export function DirectSend({ email, whatsapp, subject, body, onBack }) {
+  const mailto = `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  const wa = `https://wa.me/${whatsapp}?text=${encodeURIComponent(body)}`;
+  return (
+    <div className="direct-send" role="alert">
+      <p className="direct-send-title">Almost there: send it in one tap</p>
+      <p className="direct-send-text">
+        Our online form couldn't deliver this just now. Your enquiry is ready; send it straight to{" "}
+        <strong>{email}</strong> or on WhatsApp.
+      </p>
+      <div className="direct-send-actions">
+        <a className="btn btn-gold btn-block" href={mailto}>
+          <Icon.Mail /> Send by Email
+        </a>
+        <a className="btn btn-ghost btn-block" href={wa} target="_blank" rel="noopener noreferrer">
+          <Icon.WhatsApp /> Send on WhatsApp
+        </a>
+      </div>
+      {onBack && (
+        <button type="button" className="direct-send-back" onClick={onBack}>
+          Edit details
+        </button>
+      )}
+    </div>
+  );
+}

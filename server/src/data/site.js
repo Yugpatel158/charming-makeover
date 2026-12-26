@@ -10,6 +10,7 @@ export const site = {
     { label: "Call", display: "+91 8780156284", tel: "+918780156284" },
   ],
   whatsapp: "916355836461",
+  email: "charmingmakeover01@gmail.com",
   instagram: {
     handle: "@charming__makeover",
     url: "https://www.instagram.com/charming__makeover/",

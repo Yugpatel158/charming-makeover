@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { site } from "@content";
 import Reveal from "../components/Reveal.jsx";
 import { Icon } from "../components/Icons.jsx";
-import { Field, Honeypot, PageHero } from "../components/ui.jsx";
+import { DirectSend, Field, Honeypot, PageHero } from "../components/ui.jsx";
 import { useApi } from "../hooks/useApi.js";
 import { usePageMeta } from "../hooks/usePageMeta.js";
 import { api } from "../lib/api.js";
@@ -84,9 +84,16 @@ export default function Contact() {
       setStatus({ state: "done", message: "" });
     } catch (err) {
       setErrors(err.fields || {});
-      setStatus({ state: "error", message: err.message });
+      // Server couldn't deliver it (email/storage down, or offline): let the visitor send it directly.
+      if (err.status === 502 || err.status === 0) setStatus({ state: "direct", message: "" });
+      else setStatus({ state: "error", message: err.message });
     }
   };
+
+  const subjectTitle = subjects.data?.find((s) => s.id === form.subject)?.title || "General enquiry";
+  const directBody =
+    `New enquiry: ${subjectTitle}\n\nName: ${form.name.trim()}\nMobile: +91 ${form.phone}\nEmail: ${form.email.trim()}` +
+    (form.message.trim() ? `\n\nMessage:\n${form.message.trim()}` : "");
 
   // "Ahmedabad ✦ Himmatnagar" on one line, "& all of Gujarat" beneath it
   const cities = site.areas.filter((a) => !/gujarat/i.test(a));
@@ -264,14 +271,25 @@ export default function Contact() {
                     maxLength={MESSAGE_MAX}
                   />
                   <Honeypot value={form.website} onChange={set("website")} />
+                  {status.state === "direct" && (
+                    <DirectSend
+                      email={site.email}
+                      whatsapp={site.whatsapp}
+                      subject={`New enquiry: ${subjectTitle} | ${form.name.trim()}`}
+                      body={directBody}
+                      onBack={() => setStatus({ state: "idle", message: "" })}
+                    />
+                  )}
                   {(status.state === "error" || status.state === "invalid") && (
                     <p className="form-error" role="alert">
                       {status.message}
                     </p>
                   )}
-                  <button type="submit" className="btn btn-gold btn-block" disabled={status.state === "sending"}>
-                    {status.state === "sending" ? "Sending…" : "Send Message"}
-                  </button>
+                  {status.state !== "direct" && (
+                    <button type="submit" className="btn btn-gold btn-block" disabled={status.state === "sending"}>
+                      {status.state === "sending" ? "Sending…" : "Send Message"}
+                    </button>
+                  )}
                 </form>
               )}
             </Reveal>

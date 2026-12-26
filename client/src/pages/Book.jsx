@@ -3,7 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { site } from "@content";
 import Reveal from "../components/Reveal.jsx";
 import { Icon, LogoMark } from "../components/Icons.jsx";
-import { ErrorState, Field, Honeypot, Loading, PageHero } from "../components/ui.jsx";
+import { DirectSend, ErrorState, Field, Honeypot, Loading, PageHero } from "../components/ui.jsx";
 import { useApi } from "../hooks/useApi.js";
 import { usePageMeta } from "../hooks/usePageMeta.js";
 import { api } from "../lib/api.js";
@@ -74,9 +74,27 @@ export default function Book() {
       scrollToTarget(0);
     } catch (err) {
       setErrors(err.fields || {});
-      setStatus({ state: "error", message: err.message });
+      // Server couldn't deliver it (email/storage down, or offline): let the visitor send it directly.
+      if (err.status === 502 || err.status === 0) setStatus({ state: "direct", message: "" });
+      else setStatus({ state: "error", message: err.message });
     }
   };
+
+  const serviceTitle = services.data?.find((s) => s.id === form.service)?.title || form.service;
+  const place = form.location === LOCATIONS[2] ? form.city.trim() || "Other city in Gujarat" : form.location;
+  const details = [
+    `Name: ${form.name.trim()}`,
+    `Phone: ${form.phone.trim()}`,
+    form.email.trim() && `Email: ${form.email.trim()}`,
+    `Date: ${form.date}`,
+    form.time && `Time: ${form.time}`,
+    `Location: ${place}`,
+    form.venue.trim() && `Venue: ${form.venue.trim()}`,
+    form.people && `People: ${form.people}`,
+  ].filter(Boolean);
+  const directBody =
+    `Appointment request: ${serviceTitle}\n\n${details.join("\n")}` +
+    (form.message.trim() ? `\n\nMessage:\n${form.message.trim()}` : "");
 
   if (status.state === "done" && result) {
     return (
@@ -218,10 +236,21 @@ export default function Book() {
                 </fieldset>
 
                 <Honeypot value={form.website} onChange={set("website")} />
+                {status.state === "direct" && (
+                  <DirectSend
+                    email={site.email}
+                    whatsapp={site.whatsapp}
+                    subject={`Appointment request: ${serviceTitle} on ${form.date} | ${form.name.trim()}`}
+                    body={directBody}
+                    onBack={() => setStatus({ state: "idle", message: "" })}
+                  />
+                )}
                 {status.state === "error" && <p className="form-error" role="alert">{status.message}</p>}
-                <button type="submit" className="btn btn-gold btn-block" disabled={status.state === "sending"}>
-                  {status.state === "sending" ? "Sending…" : "Request Appointment"}
-                </button>
+                {status.state !== "direct" && (
+                  <button type="submit" className="btn btn-gold btn-block" disabled={status.state === "sending"}>
+                    {status.state === "sending" ? "Sending…" : "Request Appointment"}
+                  </button>
+                )}
                 <p className="form-fine">
                   By submitting, you agree to be contacted about your booking. See our{" "}
                   <Link to="/privacy" className="inline-link">
