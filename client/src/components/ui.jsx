@@ -192,28 +192,26 @@ export function Honeypot({ value, onChange }) {
 }
 
 /**
- * Shown when the server couldn't deliver a form (email not configured or down).
- * The enquiry is already written out, so the visitor sends it straight to the
- * studio inbox from their own email app, or on WhatsApp, in one tap.
+ * Used when the server couldn't deliver a form (email not configured or down).
+ * Opens the visitor's email app straight away with the enquiry already written
+ * and addressed to the studio inbox, so they only tap Send.
  */
-export function DirectSend({ email, whatsapp, subject, body, onBack }) {
+export function DirectSend({ email, subject, body, onBack }) {
   const mailto = `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-  const wa = `https://wa.me/${whatsapp}?text=${encodeURIComponent(body)}`;
+  useEffect(() => {
+    window.location.href = mailto;
+    // Open once, when the panel appears
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   return (
-    <div className="direct-send" role="alert">
-      <p className="direct-send-title">Almost there: send it in one tap</p>
+    <div className="direct-send" role="status">
+      <p className="direct-send-title">Your email is ready</p>
       <p className="direct-send-text">
-        Our online form couldn't deliver this just now. Your enquiry is ready; send it straight to{" "}
-        <strong>{email}</strong> or on WhatsApp.
+        We've opened your email app with your enquiry to <strong>{email}</strong>. Just tap <strong>Send</strong>.
       </p>
-      <div className="direct-send-actions">
-        <a className="btn btn-gold btn-block" href={mailto}>
-          <Icon.Mail /> Send by Email
-        </a>
-        <a className="btn btn-ghost btn-block" href={wa} target="_blank" rel="noopener noreferrer">
-          <Icon.WhatsApp /> Send on WhatsApp
-        </a>
-      </div>
+      <a className="btn btn-gold btn-block" href={mailto}>
+        <Icon.Mail /> Open Email Again
+      </a>
       {onBack && (
         <button type="button" className="direct-send-back" onClick={onBack}>
           Edit details

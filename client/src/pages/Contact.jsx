@@ -274,7 +274,6 @@ export default function Contact() {
                   {status.state === "direct" && (
                     <DirectSend
                       email={site.email}
-                      whatsapp={site.whatsapp}
                       subject={`New enquiry: ${subjectTitle} | ${form.name.trim()}`}
                       body={directBody}
                       onBack={() => setStatus({ state: "idle", message: "" })}

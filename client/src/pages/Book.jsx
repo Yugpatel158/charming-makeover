@@ -239,7 +239,6 @@ export default function Book() {
                 {status.state === "direct" && (
                   <DirectSend
                     email={site.email}
-                    whatsapp={site.whatsapp}
                     subject={`Appointment request: ${serviceTitle} on ${form.date} | ${form.name.trim()}`}
                     body={directBody}
                     onBack={() => setStatus({ state: "idle", message: "" })}
