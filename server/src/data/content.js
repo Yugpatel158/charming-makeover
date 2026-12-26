@@ -3,27 +3,14 @@
  *  SITE CONTENT: edit this file to update the website.
  *  Services, packages, gallery and FAQs are served by the API
  *  and shown on the React pages automatically.
+ *  Phone numbers, WhatsApp, Instagram and areas live in ./site.js.
  *
  *  NOTE: Services, package contents and FAQ answers are a starting
  *  draft. Confirm each item with the artist before going live.
  * ────────────────────────────────────────────────────────────────
  */
 
-export const site = {
-  name: "Charming Makeover",
-  tagline: "Timeless beauty, artfully crafted.",
-  phones: [
-    { label: "Call / WhatsApp", display: "+91 6355836461", tel: "+916355836461" },
-    { label: "Call", display: "+91 8780156284", tel: "+918780156284" },
-  ],
-  whatsapp: "916355836461",
-  instagram: {
-    handle: "@charming__makeover",
-    url: "https://www.instagram.com/charming__makeover/",
-  },
-  areas: ["Ahmedabad", "Himmatnagar", "All of Gujarat"],
-  hours: "By appointment",
-};
+export { site } from "./site.js";
 
 export const services = [
   {

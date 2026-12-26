@@ -7,8 +7,6 @@ Built with **React (Vite)** on the front end and an **Express.js** API on the ba
 
 ```
 charming-makeover/
-├── api/
-│   └── index.js              Vercel serverless entry (runs the Express app)
 ├── client/                   React website (Vite)
 │   ├── index.html            HTML shell, fonts, SEO data
 │   ├── public/
@@ -19,24 +17,26 @@ charming-makeover/
 │   │   ├── App.jsx           Routes (pages are code-split)
 │   │   ├── components/       Layout (header, footer), UI kit, icons, lightbox, reveal, Instagram feed
 │   │   ├── hooks/            useApi (data fetching), usePageMeta (title and description)
-│   │   ├── lib/              API client, form validators
+│   │   ├── data/site.js      Copy of server/src/data/site.js (synced automatically, don't edit)
+│   │   ├── lib/              API client, form validators, smooth scroll
 │   │   ├── pages/            One file per page
 │   │   └── styles/           global.css (theme, layout), pages.css (page styles)
 │   └── vite.config.js
 ├── server/                   Express API
 │   ├── .env.example          Settings template (copy to .env)
 │   └── src/
-│       ├── index.js          Starts the server (local / Node hosts)
+│       ├── index.js          Server entry: listens locally, exported as the Vercel function
 │       ├── app.js            Express app: security, rate limits, routes
 │       ├── config.js         Reads environment variables
-│       ├── data/content.js   All site content: services, packages, gallery, FAQs, phones
+│       ├── data/content.js   Site content: services, packages, gallery, FAQs
+│       ├── data/site.js      Contact details: phones, WhatsApp, Instagram, areas
 │       ├── lib/              store (Redis or JSON files), mailer (Gmail), validation
 │       ├── middleware/       Admin auth, errors, anti-spam
 │       └── routes/           content, forms (contact, booking, reviews), admin
 ├── scripts/
 │   └── import-photos.mjs     `npm run photos`: crops and places photos into client/public/images
 ├── instagram-photos/         Drop photos here, then run `npm run photos`
-├── vercel.json               Vercel build, routing and security headers
+├── vercel.json               Vercel services (client + server), routing and security headers
 └── package.json              Root scripts (dev, build, start, photos)
 ```
 
@@ -60,11 +60,16 @@ On another Node host (Render, Railway, a VPS), set the variables from `server/.e
 
 ## Deploy on Vercel
 
-The repo is ready for Vercel: `vercel.json` builds the React app into `client/dist` and runs the Express API as one
-serverless function (`api/index.js`). Vercel's free Hobby plan is enough for this site.
+The repo deploys as one Vercel project with two **services** (`vercel.json`):
+
+- `client`: the React site (Vite, `client/`), public on every path except `/api`.
+- `server`: the Express API (`server/`, entry `src/index.js`), public on `/api/*`.
+
+Each service builds and installs on its own. The browser calls `/api/...` on the same domain, so no
+service-to-service URLs are needed. Vercel's free Hobby plan is enough for this site.
 
 1. **Import the repo** at vercel.com → *Add New → Project* → pick `charming-makeover`. Keep the defaults
-   (Framework Preset *Other*, Root Directory `./`): build settings come from `vercel.json`.
+   (Root Directory `./`): the services and build settings come from `vercel.json`.
 2. **Email (contact & booking forms → charmingmakeover01@gmail.com)**
    - Sign in to the Gmail account → Google Account → *Security* → turn on **2-Step Verification**.
    - Then open *Security → App passwords* (or https://myaccount.google.com/apppasswords), create one named
@@ -130,7 +135,8 @@ Submissions are stored in Upstash Redis when it is configured (Vercel), otherwis
 
 ## Editing content
 
-- **Services, packages, gallery, FAQs, phone numbers:** `server/src/data/content.js`
+- **Services, packages, gallery, FAQs:** `server/src/data/content.js`
+- **Phone numbers, WhatsApp, Instagram, areas:** `server/src/data/site.js` (the client copy updates itself on the next build or dev run)
 - **Photos:** put the photos (for example saved from Instagram) in `instagram-photos/` and run `npm run photos`. They are smart-cropped, compressed and placed into `client/public/images/`. See `instagram-photos/README.txt` for how to choose which photo goes where.
 - **Instagram posts:** paste post or reel links into `instagramPosts` in `server/src/data/content.js`.
   On Instagram, open a post, tap ••• and choose "Copy link". The posts appear as official Instagram embeds on the Home and Gallery pages.
