@@ -7,7 +7,7 @@ import { Field, Honeypot, PageHero } from "../components/ui.jsx";
 import { useApi } from "../hooks/useApi.js";
 import { usePageMeta } from "../hooks/usePageMeta.js";
 import { api } from "../lib/api.js";
-import { sendDirect } from "../lib/directMail.js";
+import { openWhatsApp } from "../lib/whatsapp.js";
 import { validateAll, validators } from "../lib/validators.js";
 
 const EMPTY = { name: "", phone: "", email: "", subject: "", message: "", website: "" };
@@ -65,7 +65,7 @@ export default function Contact() {
   // Shows a check mark once a visited field is valid
   const isValid = (name) => touched[name] && !errors[name] && String(form[name]).trim() !== "";
 
-  const submit = async (e) => {
+  const submit = (e) => {
     e.preventDefault();
     const found = validateAll(SCHEMA, form);
     setTouched(Object.fromEntries(FIELD_ORDER.map((f) => [f, true])));
@@ -76,35 +76,29 @@ export default function Contact() {
       document.getElementById(`f-${first}`)?.focus();
       return;
     }
-    setStatus({ state: "sending", message: "" });
-    const done = () => {
-      setForm(EMPTY);
-      setTouched({});
-      setErrors({});
-      setStatus({ state: "done", message: "" });
-    };
-    try {
-      await api.post("/contact", { ...form, phone: `+91${form.phone}` });
-      done();
-    } catch (err) {
-      setErrors(err.fields || {});
-      if (err.status !== 502 && err.status !== 0) return setStatus({ state: "error", message: err.message });
-      // The server couldn't deliver it (email down, or offline): send it straight to the studio inbox.
-      if (form.website) return done(); // spam bot filled the hidden field
-      const sent = await sendDirect({
-        subject: `New enquiry: ${subjectTitle} | ${form.name.trim()}`,
-        replyTo: form.email.trim(),
-        fields: {
-          Name: form.name,
-          Mobile: `+91 ${form.phone}`,
-          Email: form.email,
-          Subject: subjectTitle,
-          Message: form.message || "(no message)",
-        },
-      });
-      if (sent) done();
-      else setStatus({ state: "error", message: `Sorry, we couldn't send this right now. Please call or WhatsApp us on ${site.phones[0].display}.` });
-    }
+    if (form.website) return setStatus({ state: "done", message: "" }); // spam bot filled the hidden field
+
+    // Open WhatsApp straight away with the enquiry written to the studio, so
+    // the visitor only taps Send. Nothing waits on the server.
+    const lines = [
+      `Hello ${site.name}! ✨`,
+      `New enquiry: ${subjectTitle}`,
+      "",
+      `Name: ${form.name.trim()}`,
+      `Mobile: +91 ${form.phone}`,
+      `Email: ${form.email.trim()}`,
+    ];
+    if (form.message.trim()) lines.push("", `Message: ${form.message.trim()}`);
+    const text = lines.join("\n");
+    const whatsappUrl = openWhatsApp(text);
+
+    // Keep a copy on the server for the admin page (and email, when set up).
+    api.post("/contact", { ...form, phone: `+91${form.phone}` }, { keepalive: true }).catch(() => {});
+
+    setForm(EMPTY);
+    setTouched({});
+    setErrors({});
+    setStatus({ state: "done", message: "", whatsappUrl });
   };
 
   const subjectTitle = subjects.data?.find((s) => s.id === form.subject)?.title || "General enquiry";
@@ -194,11 +188,21 @@ export default function Contact() {
               {status.state === "done" ? (
                 <div className="form-success">
                   <Icon.Check />
-                  <h3>Message sent</h3>
-                  <p>Thank you for reaching out. We'll get back to you soon.</p>
-                  <button type="button" className="btn btn-ghost btn-sm" onClick={() => setStatus({ state: "idle", message: "" })}>
-                    Send another
-                  </button>
+                  <h3>Almost done</h3>
+                  <p>
+                    We've opened WhatsApp with your message to us. Just tap <strong>Send</strong> and we'll get back to
+                    you soon.
+                  </p>
+                  <div className="done-actions">
+                    {status.whatsappUrl && (
+                      <a href={status.whatsappUrl} target="_blank" rel="noopener noreferrer" className="btn btn-gold btn-sm">
+                        <Icon.WhatsApp className="btn-icon" /> Open WhatsApp
+                      </a>
+                    )}
+                    <button type="button" className="btn btn-ghost btn-sm" onClick={() => setStatus({ state: "idle", message: "" })}>
+                      Send another
+                    </button>
+                  </div>
                 </div>
               ) : (
                 <form className="card-form contact-form" onSubmit={submit} noValidate>

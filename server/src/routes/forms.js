@@ -75,7 +75,8 @@ router.post("/bookings", honeypot, async (req, res) => {
     ...data,
     people: data.people ?? 1,
     serviceTitle,
-    reference: makeReference(),
+    // The site makes the reference when it opens WhatsApp, so both match
+    reference: /^CM-[0-9A-F]{6}$/.test(String(req.body.reference)) ? req.body.reference : makeReference(),
     status: "new",
   };
   if (!(await saveAndNotify(bookings, booking, buildBookingEmail(booking)))) {

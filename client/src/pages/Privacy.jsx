@@ -28,10 +28,6 @@ export default function Privacy() {
 
           <h2>Sharing</h2>
           <p>We do not sell or rent your personal information. We share it only where needed to provide our services or where the law requires.</p>
-          <p>
-            If our own email service is unavailable, your booking or contact form is delivered to our inbox through
-            FormSubmit (formsubmit.co), an email relay that passes the message on to us.
-          </p>
 
           <h2>WhatsApp &amp; third-party links</h2>
           <p>

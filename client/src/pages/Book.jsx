@@ -7,8 +7,9 @@ import { ErrorState, Field, Honeypot, Loading, PageHero } from "../components/ui
 import { useApi } from "../hooks/useApi.js";
 import { usePageMeta } from "../hooks/usePageMeta.js";
 import { api } from "../lib/api.js";
-import { sendDirect } from "../lib/directMail.js";
 import { scrollToTarget } from "../lib/smoothScroll.js";
+import { validators } from "../lib/validators.js";
+import { openWhatsApp } from "../lib/whatsapp.js";
 
 const LOCATIONS = ["Ahmedabad", "Himmatnagar", "Other city in Gujarat"];
 const TIMES = ["Early morning (before 8 AM)", "Morning (8 – 11 AM)", "Afternoon (11 AM – 3 PM)", "Evening (after 3 PM)", "Not sure yet"];
@@ -28,6 +29,25 @@ function formatDate(iso) {
 function todayISO() {
   const d = new Date();
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+}
+
+/** Same checks as the server's booking form, so WhatsApp only opens for a complete request. */
+function validateBooking(form) {
+  const errors = {};
+  const name = form.name.trim();
+  if (name.length < 2 || name.length > 80) errors.name = "Please enter your name";
+  const phone = form.phone.trim();
+  const digits = phone.replace(/\D/g, "");
+  if (!phone) errors.phone = "Phone number is required";
+  else if (digits.length < 10 || digits.length > 13 || !/^[+\d\s()-]+$/.test(phone)) errors.phone = "Enter a valid phone number";
+  if (form.email.trim()) {
+    const msg = validators.email(form.email);
+    if (msg) errors.email = msg;
+  }
+  if (!form.date) errors.date = "Please choose a date";
+  else if (form.date < todayISO()) errors.date = "Date cannot be in the past";
+  if (form.location === LOCATIONS[2] && !form.city.trim()) errors.city = "Please enter your city";
+  return errors;
 }
 
 export default function Book() {
@@ -75,41 +95,34 @@ export default function Book() {
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
-  const submit = async (e) => {
+  const submit = (e) => {
     e.preventDefault();
-    setErrors({});
-    setStatus({ state: "sending", message: "" });
-    try {
-      const payload = { ...form, people: form.people === "" ? undefined : Number(form.people) };
-      const data = await api.post("/bookings", payload);
-      setResult(data);
-      setStatus({ state: "done", message: "" });
-      scrollToTarget(0);
-    } catch (err) {
-      setErrors(err.fields || {});
-      if (err.status !== 502 && err.status !== 0) return setStatus({ state: "error", message: err.message });
-      // The server couldn't deliver it (email down, or offline): send it straight to the studio inbox.
-      const reference = makeReference();
-      const sent = form.website // spam bot filled the hidden field
-        ? true
-        : await sendDirect({
-            subject: `New booking ${reference}: ${serviceTitle} on ${formatDate(form.date)} | ${form.name.trim()}`,
-            replyTo: form.email.trim(),
-            fields: { Reference: reference, ...details },
-          });
-      if (!sent) {
-        return setStatus({ state: "error", message: `Sorry, we couldn't send this right now. Please call or WhatsApp us on ${site.phones[0].display}.` });
-      }
-      const text = [`Hello ${site.name}! ✨`, `I've just requested an appointment (Ref: ${reference}).`, "", ...detailLines].join("\n");
-      setResult({ ok: true, reference, whatsappUrl: `https://wa.me/${site.whatsapp}?text=${encodeURIComponent(text)}` });
-      setStatus({ state: "done", message: "" });
-      scrollToTarget(0);
+    const found = validateBooking(form);
+    setErrors(found);
+    if (Object.keys(found).length) {
+      setStatus({ state: "error", message: "Please check the highlighted fields." });
+      document.getElementById(`f-${Object.keys(found)[0]}`)?.focus();
+      return;
     }
+
+    // Open WhatsApp straight away with the request written to the studio, so
+    // the visitor only taps Send. Nothing waits on the server.
+    const reference = makeReference();
+    const text = [`Hello ${site.name}! ✨`, `I'd like to book an appointment (Ref: ${reference}).`, "", ...detailLines].join("\n");
+    const whatsappUrl = form.website ? "" : openWhatsApp(text); // no WhatsApp for spam bots
+
+    // Keep a copy on the server for the admin page (and email, when set up).
+    const payload = { ...form, reference, people: form.people === "" ? undefined : Number(form.people) };
+    api.post("/bookings", payload, { keepalive: true }).catch(() => {});
+
+    setResult({ reference, whatsappUrl });
+    setStatus({ state: "done", message: "" });
+    scrollToTarget(0);
   };
 
   const serviceTitle = services.data?.find((s) => s.id === form.service)?.title || form.service;
   const place = form.location === LOCATIONS[2] ? form.city.trim() || "Other city in Gujarat" : form.location;
-  // Booking details for the backup email and WhatsApp message (used when the server can't send)
+  // Booking details for the WhatsApp message
   const details = {
     Name: form.name,
     Phone: form.phone,
@@ -121,13 +134,13 @@ export default function Book() {
     Details: form.message,
   };
   const detailLines = Object.entries(details)
-    .filter(([label, v]) => label !== "Email" && String(v ?? "").trim() !== "")
+    .filter(([, v]) => String(v ?? "").trim() !== "")
     .map(([label, v]) => `${label}: ${String(v).trim()}`);
 
   if (status.state === "done" && result) {
     return (
       <>
-        <PageHero eyebrow="Book Appointment" title={<>Request <em>received</em></>} />
+        <PageHero eyebrow="Book Appointment" title={<>Almost <em>done</em></>} />
         <section className="section booking-done">
           <div className="container">
             <Reveal className="done-card">
@@ -136,11 +149,10 @@ export default function Book() {
                 Thank you, <em>{form.name.split(" ")[0]}</em>
               </h2>
               <p>
-                Your appointment request has been received. Your reference number is <strong>{result.reference}</strong>.
+                We've opened WhatsApp with your appointment request to us. Just tap <strong>Send</strong> to confirm it.
+                Your reference number is <strong>{result.reference}</strong>.
               </p>
-              <p className="muted">
-                For the fastest confirmation, send your details to us on WhatsApp. They're already written for you.
-              </p>
+              <p className="muted">WhatsApp didn't open? Use the button below. Your details are already written for you.</p>
               <div className="done-actions">
                 {result.whatsappUrl && (
                   <a href={result.whatsappUrl} target="_blank" rel="noopener noreferrer" className="btn btn-gold">

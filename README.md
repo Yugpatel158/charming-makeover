@@ -94,8 +94,9 @@ The browser calls `/api/...` on the same domain. Vercel's free Hobby plan is eno
 
 Every push to `main` redeploys automatically. To use your own domain: *Settings → Domains*.
 
-How delivery works: each enquiry is saved **and** emailed. The visitor sees "Message sent" only when it reached the
-inbox or durable storage; otherwise they are asked to call or WhatsApp, so no enquiry is lost silently.
+How delivery works: on submit, the contact and booking forms open WhatsApp straight away with the enquiry already
+written to the studio's number (`whatsapp` in `server/src/data/site.js`), so the visitor only taps Send. In the
+background the enquiry is also saved for the admin page, and emailed to the studio when email is set up.
 
 ## Pages
 
@@ -108,8 +109,8 @@ inbox or durable storage; otherwise they are asked to call or WhatsApp, so no en
 | `/gallery`   | All photos in a masonry grid with lightbox (`/portfolio` redirects here) |
 | `/reviews`   | Approved reviews and a "leave a review" form                  |
 | `/faq`       | FAQs by category                                              |
-| `/contact`   | Contact cards and message form                                |
-| `/book`      | Appointment request form, then a WhatsApp confirmation link   |
+| `/contact`   | Contact cards and message form, sent on WhatsApp              |
+| `/book`      | Appointment request form, sent to the studio on WhatsApp      |
 | `/privacy`   | Privacy policy                                                |
 | `/admin`     | Studio dashboard: bookings, messages, review approval         |
 

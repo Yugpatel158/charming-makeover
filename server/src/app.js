@@ -29,7 +29,7 @@ export function createApp() {
           // Instagram's official embed script and iframes
           scriptSrc: ["'self'", "https://www.instagram.com"],
           frameSrc: ["https://www.instagram.com"],
-          connectSrc: ["'self'", "https://www.instagram.com", "https://formsubmit.co"],
+          connectSrc: ["'self'", "https://www.instagram.com"],
         },
       },
     })
