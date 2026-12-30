@@ -649,12 +649,6 @@ a.fc-item:hover .fc-value { color: var(--gold-light); }
 }
 .field.is-valid.field-select::after, .field.is-valid.field-textarea::after { display: none; }
 .form-error { color: var(--danger); font-size: 14.5px; margin: 0 0 14px; }
-.direct-send { border: 1px solid rgba(184, 146, 74, .45); border-radius: 18px; background: #fffdf8; padding: 22px 22px 18px; margin: 0 0 4px; text-align: center; }
-.direct-send-title { font-family: var(--serif); font-size: 24px; color: var(--ink); margin: 0 0 6px; }
-.direct-send-text { font-size: 14.5px; color: var(--muted, #6b6457); margin: 0 0 16px; overflow-wrap: anywhere; }
-.direct-send .btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; }
-.direct-send .btn svg { width: 18px; height: 18px; flex: none; }
-.direct-send-back { background: none; border: 0; margin-top: 12px; color: var(--gold-deep, #8a6a2c); font: inherit; font-size: 14px; text-decoration: underline; cursor: pointer; }
 .form-fine { font-size: 13px; color: var(--muted); text-align: center; margin: 16px 0 0; }
 .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 

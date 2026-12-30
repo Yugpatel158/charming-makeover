@@ -3,14 +3,27 @@ import { Link, useSearchParams } from "react-router-dom";
 import { site } from "@content";
 import Reveal from "../components/Reveal.jsx";
 import { Icon, LogoMark } from "../components/Icons.jsx";
-import { DirectSend, ErrorState, Field, Honeypot, Loading, PageHero } from "../components/ui.jsx";
+import { ErrorState, Field, Honeypot, Loading, PageHero } from "../components/ui.jsx";
 import { useApi } from "../hooks/useApi.js";
 import { usePageMeta } from "../hooks/usePageMeta.js";
 import { api } from "../lib/api.js";
+import { sendDirect } from "../lib/directMail.js";
 import { scrollToTarget } from "../lib/smoothScroll.js";
 
 const LOCATIONS = ["Ahmedabad", "Himmatnagar", "Other city in Gujarat"];
 const TIMES = ["Early morning (before 8 AM)", "Morning (8 – 11 AM)", "Afternoon (11 AM – 3 PM)", "Evening (after 3 PM)", "Not sure yet"];
+
+/** Booking reference in the same style as the server's, e.g. CM-3FA9C1. */
+function makeReference() {
+  const bytes = crypto.getRandomValues(new Uint8Array(3));
+  return `CM-${Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("").toUpperCase()}`;
+}
+
+function formatDate(iso) {
+  if (!iso) return "";
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
+}
 
 function todayISO() {
   const d = new Date();
@@ -74,27 +87,42 @@ export default function Book() {
       scrollToTarget(0);
     } catch (err) {
       setErrors(err.fields || {});
-      // Server couldn't deliver it (email/storage down, or offline): let the visitor send it directly.
-      if (err.status === 502 || err.status === 0) setStatus({ state: "direct", message: "" });
-      else setStatus({ state: "error", message: err.message });
+      if (err.status !== 502 && err.status !== 0) return setStatus({ state: "error", message: err.message });
+      // The server couldn't deliver it (email down, or offline): send it straight to the studio inbox.
+      const reference = makeReference();
+      const sent = form.website // spam bot filled the hidden field
+        ? true
+        : await sendDirect({
+            subject: `New booking ${reference}: ${serviceTitle} on ${formatDate(form.date)} | ${form.name.trim()}`,
+            replyTo: form.email.trim(),
+            fields: { Reference: reference, ...details },
+          });
+      if (!sent) {
+        return setStatus({ state: "error", message: `Sorry, we couldn't send this right now. Please call or WhatsApp us on ${site.phones[0].display}.` });
+      }
+      const text = [`Hello ${site.name}! ✨`, `I've just requested an appointment (Ref: ${reference}).`, "", ...detailLines].join("\n");
+      setResult({ ok: true, reference, whatsappUrl: `https://wa.me/${site.whatsapp}?text=${encodeURIComponent(text)}` });
+      setStatus({ state: "done", message: "" });
+      scrollToTarget(0);
     }
   };
 
   const serviceTitle = services.data?.find((s) => s.id === form.service)?.title || form.service;
   const place = form.location === LOCATIONS[2] ? form.city.trim() || "Other city in Gujarat" : form.location;
-  const details = [
-    `Name: ${form.name.trim()}`,
-    `Phone: ${form.phone.trim()}`,
-    form.email.trim() && `Email: ${form.email.trim()}`,
-    `Date: ${form.date}`,
-    form.time && `Time: ${form.time}`,
-    `Location: ${place}`,
-    form.venue.trim() && `Venue: ${form.venue.trim()}`,
-    form.people && `People: ${form.people}`,
-  ].filter(Boolean);
-  const directBody =
-    `Appointment request: ${serviceTitle}\n\n${details.join("\n")}` +
-    (form.message.trim() ? `\n\nMessage:\n${form.message.trim()}` : "");
+  // Booking details for the backup email and WhatsApp message (used when the server can't send)
+  const details = {
+    Name: form.name,
+    Phone: form.phone,
+    Email: form.email,
+    Service: serviceTitle,
+    Date: `${formatDate(form.date)}${form.time ? `, ${form.time}` : ""}`,
+    Location: `${place}${form.venue.trim() ? ` (${form.venue.trim()})` : ""}`,
+    People: form.people,
+    Details: form.message,
+  };
+  const detailLines = Object.entries(details)
+    .filter(([label, v]) => label !== "Email" && String(v ?? "").trim() !== "")
+    .map(([label, v]) => `${label}: ${String(v).trim()}`);
 
   if (status.state === "done" && result) {
     return (
@@ -236,20 +264,10 @@ export default function Book() {
                 </fieldset>
 
                 <Honeypot value={form.website} onChange={set("website")} />
-                {status.state === "direct" && (
-                  <DirectSend
-                    email={site.email}
-                    subject={`Appointment request: ${serviceTitle} on ${form.date} | ${form.name.trim()}`}
-                    body={directBody}
-                    onBack={() => setStatus({ state: "idle", message: "" })}
-                  />
-                )}
                 {status.state === "error" && <p className="form-error" role="alert">{status.message}</p>}
-                {status.state !== "direct" && (
-                  <button type="submit" className="btn btn-gold btn-block" disabled={status.state === "sending"}>
-                    {status.state === "sending" ? "Sending…" : "Request Appointment"}
-                  </button>
-                )}
+                <button type="submit" className="btn btn-gold btn-block" disabled={status.state === "sending"}>
+                  {status.state === "sending" ? "Sending…" : "Request Appointment"}
+                </button>
                 <p className="form-fine">
                   By submitting, you agree to be contacted about your booking. See our{" "}
                   <Link to="/privacy" className="inline-link">

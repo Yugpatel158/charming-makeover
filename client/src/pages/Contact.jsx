@@ -3,10 +3,11 @@ import { Link } from "react-router-dom";
 import { site } from "@content";
 import Reveal from "../components/Reveal.jsx";
 import { Icon } from "../components/Icons.jsx";
-import { DirectSend, Field, Honeypot, PageHero } from "../components/ui.jsx";
+import { Field, Honeypot, PageHero } from "../components/ui.jsx";
 import { useApi } from "../hooks/useApi.js";
 import { usePageMeta } from "../hooks/usePageMeta.js";
 import { api } from "../lib/api.js";
+import { sendDirect } from "../lib/directMail.js";
 import { validateAll, validators } from "../lib/validators.js";
 
 const EMPTY = { name: "", phone: "", email: "", subject: "", message: "", website: "" };
@@ -76,24 +77,37 @@ export default function Contact() {
       return;
     }
     setStatus({ state: "sending", message: "" });
-    try {
-      await api.post("/contact", { ...form, phone: `+91${form.phone}` });
+    const done = () => {
       setForm(EMPTY);
       setTouched({});
       setErrors({});
       setStatus({ state: "done", message: "" });
+    };
+    try {
+      await api.post("/contact", { ...form, phone: `+91${form.phone}` });
+      done();
     } catch (err) {
       setErrors(err.fields || {});
-      // Server couldn't deliver it (email/storage down, or offline): let the visitor send it directly.
-      if (err.status === 502 || err.status === 0) setStatus({ state: "direct", message: "" });
-      else setStatus({ state: "error", message: err.message });
+      if (err.status !== 502 && err.status !== 0) return setStatus({ state: "error", message: err.message });
+      // The server couldn't deliver it (email down, or offline): send it straight to the studio inbox.
+      if (form.website) return done(); // spam bot filled the hidden field
+      const sent = await sendDirect({
+        subject: `New enquiry: ${subjectTitle} | ${form.name.trim()}`,
+        replyTo: form.email.trim(),
+        fields: {
+          Name: form.name,
+          Mobile: `+91 ${form.phone}`,
+          Email: form.email,
+          Subject: subjectTitle,
+          Message: form.message || "(no message)",
+        },
+      });
+      if (sent) done();
+      else setStatus({ state: "error", message: `Sorry, we couldn't send this right now. Please call or WhatsApp us on ${site.phones[0].display}.` });
     }
   };
 
   const subjectTitle = subjects.data?.find((s) => s.id === form.subject)?.title || "General enquiry";
-  const directBody =
-    `New enquiry: ${subjectTitle}\n\nName: ${form.name.trim()}\nMobile: +91 ${form.phone}\nEmail: ${form.email.trim()}` +
-    (form.message.trim() ? `\n\nMessage:\n${form.message.trim()}` : "");
 
   // "Ahmedabad ✦ Himmatnagar" on one line, "& all of Gujarat" beneath it
   const cities = site.areas.filter((a) => !/gujarat/i.test(a));
@@ -271,24 +285,14 @@ export default function Contact() {
                     maxLength={MESSAGE_MAX}
                   />
                   <Honeypot value={form.website} onChange={set("website")} />
-                  {status.state === "direct" && (
-                    <DirectSend
-                      email={site.email}
-                      subject={`New enquiry: ${subjectTitle} | ${form.name.trim()}`}
-                      body={directBody}
-                      onBack={() => setStatus({ state: "idle", message: "" })}
-                    />
-                  )}
                   {(status.state === "error" || status.state === "invalid") && (
                     <p className="form-error" role="alert">
                       {status.message}
                     </p>
                   )}
-                  {status.state !== "direct" && (
-                    <button type="submit" className="btn btn-gold btn-block" disabled={status.state === "sending"}>
-                      {status.state === "sending" ? "Sending…" : "Send Message"}
-                    </button>
-                  )}
+                  <button type="submit" className="btn btn-gold btn-block" disabled={status.state === "sending"}>
+                    {status.state === "sending" ? "Sending…" : "Send Message"}
+                  </button>
                 </form>
               )}
             </Reveal>

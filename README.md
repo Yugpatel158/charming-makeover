@@ -36,7 +36,8 @@ charming-makeover/
 ├── scripts/
 │   └── import-photos.mjs     `npm run photos`: crops and places photos into client/public/images
 ├── instagram-photos/         Drop photos here, then run `npm run photos`
-├── vercel.json               Vercel services (client + server), routing and security headers
+├── api/index.js              Vercel function entry (exports the Express app)
+├── vercel.json               Vercel build, routing and security headers
 └── package.json              Root scripts (dev, build, start, photos)
 ```
 
@@ -60,16 +61,17 @@ On another Node host (Render, Railway, a VPS), set the variables from `server/.e
 
 ## Deploy on Vercel
 
-The repo deploys as one Vercel project with two **services** (`vercel.json`):
+The repo deploys as one standard Vercel project (`vercel.json`):
 
-- `client`: the React site (Vite, `client/`), public on every path except `/api`.
-- `server`: the Express API (`server/`, entry `src/index.js`), public on `/api/*`.
+- The React site (`client/`) is built with Vite and served as static files from `client/dist`, with an
+  SPA fallback to `index.html`.
+- The Express API runs as one serverless function, `api/index.js`, which exports the app from
+  `server/src/index.js`. Every `/api/*` request is routed to it.
 
-Each service builds and installs on its own. The browser calls `/api/...` on the same domain, so no
-service-to-service URLs are needed. Vercel's free Hobby plan is enough for this site.
+The browser calls `/api/...` on the same domain. Vercel's free Hobby plan is enough for this site.
 
 1. **Import the repo** at vercel.com → *Add New → Project* → pick `charming-makeover`. Keep the defaults
-   (Root Directory `./`): the services and build settings come from `vercel.json`.
+   (Root Directory `./`): the build and routing settings come from `vercel.json`.
 2. **Email (contact & booking forms → charmingmakeover01@gmail.com)**
    - Sign in to the Gmail account → Google Account → *Security* → turn on **2-Step Verification**.
    - Then open *Security → App passwords* (or https://myaccount.google.com/apppasswords), create one named
